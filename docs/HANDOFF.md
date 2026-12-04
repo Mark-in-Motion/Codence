@@ -33,7 +33,15 @@ Codence has been created from the Claudence UI foundation and converted to a Cod
 - the README now gives the v0.1.0 release's **Assets → Source code (zip)** as the main install path, with `git clone` as a developer alternative
 - the verified Apple account is free and has an Apple Development identity, not a Developer ID Application certificate; normal signed/notarized distribution is deferred until Apple Developer Program membership
 
+## Reset History
+
+- Reset History opens from the menu popover, defaults to weekly events, and supports classification overrides, notes, and CSV/JSON exports.
+- The existing polling path records resets for identified accounts. Legacy usage samples were not backfilled because they lack account identity. The local CLI schema and a live rate-limit check confirmed support for both quota durations, expected timestamps, and an account ID for the tested account.
+- Readings without an account ID or usable reset schedule cannot establish a baseline. The backend does not provide timestamps for actual reset events, the reason for a reset, absolute capacity, or source freshness.
+
 ## Open manual gates
+
+- visually verify the Reset History window, edit and export dialogs, and popover entry in both appearances; confirm detection against a real allowance reset
 
 - validate the local browser success page in a signed-out account
 - compare remaining percentages and reset times in the rebuilt app with the current Codex usage site

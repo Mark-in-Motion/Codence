@@ -57,6 +57,10 @@ These steps do not uninstall the Codex CLI or change your ChatGPT account.
 
 See the [setup guide](docs/CODEX_SETUP_GUIDE.md) for more detail.
 
+## Reset History
+
+Open **Reset History** from the menu bar popover to review weekly and five-hour allowance changes. The history shows the first successful reading that detected each change and its possible reset time range. You can correct the classification, add a note, and export both quotas as CSV or JSON. Recording starts with the first live reading that includes an account ID.
+
 ## Privacy and limitations
 
 Codence launches the installed `codex app-server --stdio` locally and uses its account methods. It does not read Codex's auth file, store OpenAI credentials, scrape a web session, or send usage data to a Codence service. It stores settings, cached quota snapshots, diagnostics, and local history under `~/Library/Application Support/Codence/`.

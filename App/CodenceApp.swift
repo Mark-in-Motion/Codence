@@ -12,7 +12,8 @@ struct CodenceApp: App {
         let appState = AppState()
         let container = DependencyContainer()
         let syncCoordinator = SyncCoordinator(container: container)
-        let bootstrap = AppBootstrap(container: container, syncCoordinator: syncCoordinator)
+        let bootstrap = AppBootstrap(container: container, syncCoordinator: syncCoordinator,
+                                     resetHistoryStore: FileBackedResetHistoryStore())
         self.bootstrap = bootstrap
         NSApplication.shared.setActivationPolicy(.accessory)
         _appState = StateObject(wrappedValue: appState)
@@ -48,6 +49,12 @@ struct CodenceApp: App {
                     bootstrap.signInWithChatGPT()
                 }
             )
+        }
+
+        Window("Reset History", id: "reset-history") {
+            if let store = bootstrap.resetHistoryStore {
+                ResetHistoryView(appState: appState, store: store)
+            }
         }
 
         Window("Diagnostics", id: "diagnostics") {

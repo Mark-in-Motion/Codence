@@ -6,6 +6,7 @@ final class AppBootstrap {
     let container: DependencyContainer
     let syncCoordinator: any SyncCoordinating
     let backoffPolicy: BackoffPolicy
+    let resetHistoryStore: FileBackedResetHistoryStore?
 
     private weak var appState: AppState?
     private var scheduledRefreshTask: Task<Void, Never>?
@@ -15,11 +16,13 @@ final class AppBootstrap {
     init(
         container: DependencyContainer,
         syncCoordinator: any SyncCoordinating,
-        backoffPolicy: BackoffPolicy = ExponentialBackoffPolicy()
+        backoffPolicy: BackoffPolicy = ExponentialBackoffPolicy(),
+        resetHistoryStore: FileBackedResetHistoryStore? = nil
     ) {
         self.container = container
         self.syncCoordinator = syncCoordinator
         self.backoffPolicy = backoffPolicy
+        self.resetHistoryStore = resetHistoryStore
     }
 
     func start(appState: AppState) async {
@@ -94,6 +97,7 @@ final class AppBootstrap {
         reloadLocalState(into: appState)
 
         let syncState = await syncCoordinator.start()
+        updateResetHistory(from: syncState, appState: appState)
         persistHistoryIfNeeded(from: syncState.snapshot, syncStatus: syncState.syncStatus)
         let history = loadHistory()
         appState.applySyncState(syncState)
@@ -106,6 +110,29 @@ final class AppBootstrap {
             result: syncState
         )
         scheduleRegularRefresh()
+    }
+
+    private func updateResetHistory(from result: StartupSyncState, appState: AppState) {
+        guard let store = resetHistoryStore else { return }
+        if result.authState == .invalid || result.authState == .expired {
+            appState.resetAccountKey = nil
+            appState.resetEvents = []
+            do {
+                try store.breakContinuity()
+            } catch {
+                appState.resetHistoryError = "Reset history could not be saved. " + error.localizedDescription
+            }
+        }
+        guard result.syncStatus == .live, let snapshot = result.snapshot else { return }
+        let key = snapshot.resetObservation?.accountKey
+        if key != appState.resetAccountKey { appState.resetEvents = [] }
+        appState.resetAccountKey = key
+        do {
+            appState.resetEvents = try store.record(snapshot)
+            appState.resetHistoryError = nil
+        } catch {
+            appState.resetHistoryError = "Reset history could not be saved. " + error.localizedDescription
+        }
     }
 
     private func reloadLocalState(into appState: AppState) {

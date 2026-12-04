@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12-04
+
+### Start Reset History with account-identified live readings
+
+The existing usage history lacks account identity and can drop nearby readings with unchanged percentages, including countdown changes. It is unsuitable for historical reset backfill. Reset History starts with a fresh baseline, bounds observation gaps to one hour for five-hour quotas and one day for weekly quotas, and keeps account history separate using a hash of the rate-limit response account ID. The app server exposes no quota capacity or reset reason, so the UI treats replenishment and classification as different evidence and leaves notifications deferred.
+
 ## 2026-09-17
 
 ### Keep uninstall manual and documented

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 final class CodexUsageFetchService: UsageFetchService, Sendable {
@@ -22,6 +23,7 @@ final class CodexUsageFetchService: UsageFetchService, Sendable {
                 throw CodexAppServerFailure.chatGPTLoginRequired
             }
 
+            let requestStartedAt = Date()
             let limits = try await appServer.readRateLimits()
             let canonical = limits.rateLimitsByLimitId?["codex"] ?? limits.rateLimits
             let windows = [canonical.primary, canonical.secondary].compactMap { $0 }
@@ -48,7 +50,11 @@ final class CodexUsageFetchService: UsageFetchService, Sendable {
                 ordinaryUsageAllowed: limits.ordinaryUsageAllowed,
                 planType: canonical.planType ?? activeAccount.planType,
                 creditBalance: canonical.credits?.balance,
-                resetCreditCount: limits.rateLimitResetCredits?.availableCount
+                resetCreditCount: limits.rateLimitResetCredits?.availableCount,
+                resetObservation: resetObservation(
+                    limits: limits, canonical: canonical, plan: activeAccount.planType,
+                    startedAt: requestStartedAt, receivedAt: now
+                )
             )
 
             await refreshActivity(planType: snapshot.planType)
@@ -66,6 +72,31 @@ final class CodexUsageFetchService: UsageFetchService, Sendable {
                 capturedAt: Date()
             )
         }
+    }
+
+    private func resetObservation(
+        limits: CodexRateLimitsResponse,
+        canonical: CodexRateLimitsResponse.RateLimitSnapshot,
+        plan: String?,
+        startedAt: Date,
+        receivedAt: Date
+    ) -> ResetObservation? {
+        guard let id = limits.accountId, !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return nil
+        }
+        let accountKey = SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
+        var quotas: [ResetQuota: ResetReading] = [:]
+        for quota in ResetQuota.allCases {
+            let matches = [canonical.primary, canonical.secondary].compactMap { $0 }
+                .filter { $0.windowDurationMins == quota.rawValue }
+            guard matches.count == 1, let window = matches.first,
+                  (0...100).contains(window.usedPercent), let timestamp = window.resetsAt, timestamp > 0 else { continue }
+            quotas[quota] = ResetReading(remaining: Double(100 - window.usedPercent),
+                                         expectedAt: Date(timeIntervalSince1970: Double(timestamp)))
+        }
+        return ResetObservation(accountKey: accountKey, bucket: canonical.limitId ?? "codex",
+                                plan: canonical.planType ?? plan, startedAt: startedAt,
+                                receivedAt: receivedAt, quotas: quotas)
     }
 
     private func refreshActivity(planType: String?) async {

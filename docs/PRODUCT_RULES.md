@@ -20,3 +20,6 @@
 - Never read, copy, log, or persist OpenAI credentials.
 - Never claim Codence is an official OpenAI product.
 - Do not present a local unsigned build as a friction-free downloadable release; public binaries need signing, notarization, and clean-Mac verification.
+- Open Reset History from the popover and default to weekly events. Show estimated timing separately from detection time and distinguish observed replenishment from countdown-only evidence.
+- Keep reset classifications and notes local to the identified account. Manual classification requires user input. Early timing carries no claim about the cause.
+- Exclude uncertain and manually classified weekly events, and intervals crossing gaps in coverage, from automatic interval averages. CSV and JSON export the identified account's events across both quotas.

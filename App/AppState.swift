@@ -54,6 +54,9 @@ final class AppState: ObservableObject {
     @Published var accountActivity: CodexAccountActivity?
     @Published var isSigningIn: Bool
     @Published var signInMessage: String?
+    @Published var resetEvents: [ResetEvent] = []
+    @Published var resetAccountKey: String?
+    @Published var resetHistoryError: String?
     @Published var refreshFeedback: RefreshFeedback
 
     init(

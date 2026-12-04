@@ -18,6 +18,7 @@ struct UsageSnapshot: Equatable, Codable {
     let planType: String?
     let creditBalance: String?
     let resetCreditCount: Int?
+    let resetObservation: ResetObservation?
 
     init(
         sessionUsagePercent: Double,
@@ -35,7 +36,8 @@ struct UsageSnapshot: Equatable, Codable {
         ordinaryUsageAllowed: Bool? = nil,
         planType: String? = nil,
         creditBalance: String? = nil,
-        resetCreditCount: Int? = nil
+        resetCreditCount: Int? = nil,
+        resetObservation: ResetObservation? = nil
     ) {
         self.sessionUsagePercent = sessionUsagePercent
         self.weeklyUsagePercent = weeklyUsagePercent
@@ -53,6 +55,7 @@ struct UsageSnapshot: Equatable, Codable {
         self.planType = planType
         self.creditBalance = creditBalance
         self.resetCreditCount = resetCreditCount
+        self.resetObservation = resetObservation
     }
 
     init(from decoder: Decoder) throws {
@@ -73,6 +76,7 @@ struct UsageSnapshot: Equatable, Codable {
         planType = try container.decodeIfPresent(String.self, forKey: .planType)
         creditBalance = try container.decodeIfPresent(String.self, forKey: .creditBalance)
         resetCreditCount = try container.decodeIfPresent(Int.self, forKey: .resetCreditCount)
+        resetObservation = try container.decodeIfPresent(ResetObservation.self, forKey: .resetObservation)
     }
 
     var sessionLimitTitle: String { Self.windowTitle(minutes: shortWindowDurationMinutes, fallback: "Primary limit") }

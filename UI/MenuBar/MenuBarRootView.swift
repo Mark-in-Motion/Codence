@@ -255,6 +255,10 @@ struct MenuBarRootView: View {
                     presentWindow(id: "settings")
                 }
 
+                tertiaryActionButton("Reset History", systemImage: "clock.arrow.circlepath", foreground: .secondary, alignment: .center) {
+                    presentWindow(id: "reset-history")
+                }
+
                 tertiaryActionButton("Quit", systemImage: "xmark.circle", foreground: .red, alignment: .trailing) {
                     NSApplication.shared.terminate(nil)
                 }

@@ -59,6 +59,9 @@
 		A00000000000000000000133 /* BackoffPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000233 /* BackoffPolicy.swift */; };
 		A00000000000000000000134 /* Formatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000234 /* Formatting.swift */; };
 		A00000000000000000000135 /* TimeProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000235 /* TimeProvider.swift */; };
+		A00000000000000000000136 /* ResetHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000236 /* ResetHistory.swift */; };
+		A00000000000000000000137 /* FileBackedResetHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000237 /* FileBackedResetHistoryStore.swift */; };
+		A00000000000000000000138 /* ResetHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000000000000000000238 /* ResetHistoryView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -116,6 +119,9 @@
 		A00000000000000000000233 /* BackoffPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackoffPolicy.swift; sourceTree = "<group>"; };
 		A00000000000000000000234 /* Formatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatting.swift; sourceTree = "<group>"; };
 		A00000000000000000000235 /* TimeProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeProvider.swift; sourceTree = "<group>"; };
+		A00000000000000000000236 /* ResetHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ResetHistory.swift"; sourceTree = "<group>"; };
+		A00000000000000000000237 /* FileBackedResetHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FileBackedResetHistoryStore.swift"; sourceTree = "<group>"; };
+		A00000000000000000000238 /* ResetHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResetHistoryView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -196,6 +202,7 @@
 				A0000000000000000000020D /* SettingsRepository.swift */,
 				A0000000000000000000020E /* UsageHistoryStore.swift */,
 				A0000000000000000000020F /* UsageSnapshotRepository.swift */,
+				A00000000000000000000237 /* FileBackedResetHistoryStore.swift */,
 			);
 			path = Repositories;
 			sourceTree = "<group>";
@@ -229,6 +236,7 @@
 				A0000000000000000000000D /* MenuBar */,
 				A0000000000000000000000E /* Settings */,
 				A00000000000000000000025 /* Setup */,
+				A00000000000000000000036 /* ResetHistory */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -259,6 +267,7 @@
 			children = (
 				A00000000000000000000219 /* UsageHistoryEntry.swift */,
 				A00000000000000000000206 /* UsageSnapshot.swift */,
+				A00000000000000000000236 /* ResetHistory.swift */,
 			);
 			path = Usage;
 			sourceTree = "<group>";
@@ -363,6 +372,14 @@
 				A00000000000000000000235 /* TimeProvider.swift */,
 			);
 			path = Time;
+			sourceTree = "<group>";
+		};
+		A00000000000000000000036 /* ResetHistory */ = {
+			isa = PBXGroup;
+			children = (
+				A00000000000000000000238 /* ResetHistoryView.swift */,
+			);
+			path = ResetHistory;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -485,6 +502,9 @@
 				A00000000000000000000133 /* BackoffPolicy.swift in Sources */,
 				A00000000000000000000134 /* Formatting.swift in Sources */,
 				A00000000000000000000135 /* TimeProvider.swift in Sources */,
+				A00000000000000000000138 /* ResetHistoryView.swift in Sources */,
+				A00000000000000000000137 /* FileBackedResetHistoryStore.swift in Sources */,
+				A00000000000000000000136 /* ResetHistory.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

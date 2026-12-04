@@ -22,3 +22,9 @@ Codence is a SwiftUI macOS menu-bar app with typed state, protocol-bound service
 ## Compatibility
 
 Required RPC methods are `account/read`, `account/login/start`, `account/rateLimits/read`, and `account/usage/read`. Missing methods are treated as an incompatible Codex installation and surfaced as recovery guidance.
+
+## Reset History
+
+The existing rate-limit fetch attaches a reset observation to live snapshots when the response identifies its account. The observation stores a SHA-256 hash of the backend account ID, canonical bucket and plan, local request bounds, and valid five-hour and seven-day readings. It does not require an extra poll. Bootstrap feeds only successful live snapshots to the reset history store. The store atomically saves its baseline and account-partitioned events in `Codence/History/reset_history.json` in Application Support, independently of the capped pacing history.
+
+The detector requires a schedule advance of more than one minute. A gain of at least two percentage points is recorded as observed replenishment. Other schedule changes are suspected events. Early classification requires the observation range to end more than a minute before the old schedule, and scheduled classification requires the range to contain the old schedule and the next timestamp to be consistent with it. Each event preserves both readings and an observation range, since the RPC reports neither a reset timestamp nor a source observation timestamp. Nearby implied starts in the same poll link the two quotas for summary counts while preserving their individual records.
