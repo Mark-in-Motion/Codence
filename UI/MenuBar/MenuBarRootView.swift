@@ -226,9 +226,9 @@ struct MenuBarRootView: View {
             Divider()
                 .overlay(Color.white.opacity(0.08))
 
-            detailSection("Codence pace estimate") {
-                detailRow("Used this week", value: formatPercent(snapshot.weeklyUsagePercent))
-                detailRow("Even pace now", value: formatPercent(paceMetrics.weeklyTargetByNow))
+            detailSection("Weekly pace") {
+                detailRow("Target", value: formatPercent(paceMetrics.weeklyTargetByNow))
+                detailRow("Used", value: formatPercent(snapshot.weeklyUsagePercent))
             }
         }
     }
@@ -253,10 +253,6 @@ struct MenuBarRootView: View {
             HStack(spacing: 10) {
                 tertiaryActionButton("Settings", systemImage: "gearshape", foreground: .secondary, alignment: .leading) {
                     presentWindow(id: "settings")
-                }
-
-                tertiaryActionButton("Reset History", systemImage: "clock.arrow.circlepath", foreground: .secondary, alignment: .center) {
-                    presentWindow(id: "reset-history")
                 }
 
                 tertiaryActionButton("Quit", systemImage: "xmark.circle", foreground: .red, alignment: .trailing) {
@@ -481,11 +477,11 @@ struct MenuBarRootView: View {
     private func paceLabel(for riskLevel: PaceRiskLevel) -> String {
         switch riskLevel {
         case .underuseRisk:
-            return "Using slowly"
+            return "Behind target"
         case .onTrack:
-            return "On track"
+            return "On target"
         case .exhaustionRisk:
-            return "Using fast"
+            return "Ahead of target"
         }
     }
 

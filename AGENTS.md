@@ -28,6 +28,12 @@ Codence is a macOS menu bar app for monitoring Codex usage with explicit trust s
 - and that
 - and so
 
+## Terminal output
+
+- Give me copyable full local paths in code blocks. Avoid clickable local file links.
+- When I need to open a file, folder, or macOS app, give me a ready-to-paste `open` command or the path to paste into Finder.
+- Keep the workflow in the terminal. Use a file viewer or sidebar only when I explicitly ask for one.
+
 ## Key Files
 
 - App entry: [App/CodenceApp.swift](App/CodenceApp.swift)

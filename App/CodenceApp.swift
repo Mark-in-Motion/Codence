@@ -39,6 +39,7 @@ struct CodenceApp: App {
             SettingsView(
                 appState: appState,
                 container: bootstrap.container,
+                resetHistoryStore: bootstrap.resetHistoryStore,
                 refreshAction: {
                     bootstrap.refreshNow()
                 },
@@ -49,12 +50,6 @@ struct CodenceApp: App {
                     bootstrap.signInWithChatGPT()
                 }
             )
-        }
-
-        Window("Reset History", id: "reset-history") {
-            if let store = bootstrap.resetHistoryStore {
-                ResetHistoryView(appState: appState, store: store)
-            }
         }
 
         Window("Diagnostics", id: "diagnostics") {

@@ -8,6 +8,7 @@ struct SettingsView: View {
 
     @ObservedObject var appState: AppState
     let container: DependencyContainer
+    let resetHistoryStore: FileBackedResetHistoryStore?
     let refreshAction: () -> Void
     let scheduleRefreshAction: () -> Void
     let signInAction: () -> Void
@@ -94,6 +95,13 @@ struct SettingsView: View {
             displayPane
         case .usage:
             usagePane
+        case .resetHistory:
+            if let resetHistoryStore {
+                ResetHistoryView(appState: appState, store: resetHistoryStore)
+            } else {
+                Text("Reset history is unavailable.")
+                    .foregroundStyle(.secondary)
+            }
         case .diagnostics:
             diagnosticsPane
         case .about:
@@ -696,6 +704,7 @@ private enum SettingsPane: String, CaseIterable, Hashable, Identifiable {
     case general
     case display
     case usage
+    case resetHistory
     case diagnostics
     case about
 
@@ -709,6 +718,8 @@ private enum SettingsPane: String, CaseIterable, Hashable, Identifiable {
             return "Display"
         case .usage:
             return "Usage"
+        case .resetHistory:
+            return "Reset History"
         case .diagnostics:
             return "Diagnostics"
         case .about:
@@ -724,6 +735,8 @@ private enum SettingsPane: String, CaseIterable, Hashable, Identifiable {
             return "Menu bar and popover presentation."
         case .usage:
             return "How Codence interprets Codex limits."
+        case .resetHistory:
+            return "Review recorded allowance resets."
         case .diagnostics:
             return "Refresh health and sync history."
         case .about:
@@ -739,6 +752,8 @@ private enum SettingsPane: String, CaseIterable, Hashable, Identifiable {
             return "rectangle.on.rectangle"
         case .usage:
             return "chart.bar"
+        case .resetHistory:
+            return "clock.arrow.circlepath"
         case .diagnostics:
             return "wrench.and.screwdriver"
         case .about:

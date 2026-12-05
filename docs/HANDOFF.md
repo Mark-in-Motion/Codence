@@ -4,6 +4,8 @@
 
 Codence has been created from the Claudence UI foundation and converted to a Codex app-server integration.
 
+Follow the Terminal output rules in `AGENTS.md` when sharing local paths or launch instructions.
+
 ## Current reality
 
 - the target is an independent Codence project
@@ -35,13 +37,17 @@ Codence has been created from the Claudence UI foundation and converted to a Cod
 
 ## Reset History
 
-- Reset History opens from the menu popover, defaults to weekly events, and supports classification overrides, notes, and CSV/JSON exports.
+- Reset History opens in Settings directly below Usage, uses the same body and section-heading sizes as Usage, defaults to weekly events, and supports classification overrides, notes, and CSV/JSON exports.
 - The existing polling path records resets for identified accounts. Legacy usage samples were not backfilled because they lack account identity. The local CLI schema and a live rate-limit check confirmed support for both quota durations, expected timestamps, and an account ID for the tested account.
 - Readings without an account ID or usable reset schedule cannot establish a baseline. The backend does not provide timestamps for actual reset events, the reason for a reset, absolute capacity, or source freshness.
 
+## Weekly pace wording
+
+- Expanded popover shows Target above Used. The pace badge reads Ahead of target, On target, or Behind target.
+
 ## Open manual gates
 
-- visually verify the Reset History window, edit and export dialogs, and popover entry in both appearances; confirm detection against a real allowance reset
+- recheck switching from Usage to Reset History with an empty weekly filter after moving the pane onto the shared Settings scroll layout; verify populated history and its edit and export dialogs in both appearances; confirm detection against a real allowance reset
 
 - validate the local browser success page in a signed-out account
 - compare remaining percentages and reset times in the rebuilt app with the current Codex usage site

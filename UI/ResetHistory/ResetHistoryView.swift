@@ -24,12 +24,16 @@ struct ResetHistoryView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
+                Text("Quota")
+                    .foregroundStyle(.secondary)
+
                 Picker("Quota", selection: $quota) {
                     ForEach(ResetQuota.allCases, id: \.self) { quota in
                         Text(quota.title).tag(Optional(quota))
                     }
                     Text("All").tag(nil as ResetQuota?)
                 }
+                .labelsHidden()
                 .pickerStyle(.segmented)
                 .frame(maxWidth: 320)
                 Spacer()
@@ -41,10 +45,11 @@ struct ResetHistoryView: View {
                 .disabled(appState.resetEvents.isEmpty)
                 .help("Export all quota events for this account")
             }
+            .controlSize(.large)
 
             let summary = ResetSummary(events: appState.resetEvents)
-            GroupBox("Account summary") {
-                Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 6) {
+            GroupBox {
+                Grid(alignment: .topLeading, horizontalSpacing: 20, verticalSpacing: 12) {
                     GridRow {
                         metric("Early weekly resets", String(summary.earlyWeekly.count))
                         metric("Scheduled", String(summary.scheduled))
@@ -60,10 +65,12 @@ struct ResetHistoryView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(4)
+            } label: {
+                Text("Account summary")
+                    .font(.system(size: 17, weight: .semibold))
             }
 
             Text("Weekly timing averages use estimated reset times. Coverage depends on successful live checks. Linked observations count once, with early weekly resets shown first.")
-                .font(.caption)
                 .foregroundStyle(.secondary)
             if let error = actionError ?? appState.resetHistoryError {
                 Text(error).foregroundStyle(.red)
@@ -73,16 +80,17 @@ struct ResetHistoryView: View {
                      ? "Waiting for a live usage reading with an account ID."
                      : "No resets recorded for this selection.")
                     .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.vertical, 12)
             } else {
-                List(visibleEvents) { event in
-                    eventRow(event)
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    ForEach(visibleEvents) { event in
+                        Divider()
+                        eventRow(event)
+                    }
                 }
-                .listStyle(.inset)
             }
         }
-        .padding()
-        .frame(minWidth: 740, minHeight: 470)
+        .font(.system(size: 15, weight: .medium))
         .sheet(item: $edit) { editing in
             editSheet(editing)
         }
@@ -95,7 +103,7 @@ struct ResetHistoryView: View {
     private func eventRow(_ event: ResetEvent) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
-                Text(event.quota.title).font(.headline)
+                Text(event.quota.title).font(.system(size: 17, weight: .semibold))
                 Text(event.classification.title + (event.classificationOverride == nil ? "" : " · user classified"))
                 Text(event.evidence.title).foregroundStyle(.secondary)
                 if event.relatedObservationID != nil {
@@ -108,7 +116,7 @@ struct ResetHistoryView: View {
                                 note: event.note ?? "")
                 }
             }
-            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 5) {
+            Grid(alignment: .topLeading, horizontalSpacing: 18, verticalSpacing: 8) {
                 GridRow {
                     metric("Previous reset detected", date(event.previousResetDetectedAt))
                     metric("Expected before reset", date(event.previous.expectedAt))
@@ -164,9 +172,10 @@ struct ResetHistoryView: View {
 
     private func metric(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.callout)
+            Text(label).foregroundStyle(.secondary)
+            Text(value).foregroundStyle(.primary)
         }
+        .font(.system(size: 15, weight: .medium))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -222,6 +231,7 @@ private struct ResetEventEditor: View {
                 Button("Save") { save(classification, note) }.keyboardShortcut(.defaultAction)
             }
         }
+        .font(.system(size: 15, weight: .medium))
         .padding()
         .frame(width: 400)
     }

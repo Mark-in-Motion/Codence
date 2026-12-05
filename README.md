@@ -59,7 +59,7 @@ See the [setup guide](docs/CODEX_SETUP_GUIDE.md) for more detail.
 
 ## Reset History
 
-Open **Reset History** from the menu bar popover to review weekly and five-hour allowance changes. The history shows the first successful reading that detected each change and its possible reset time range. You can correct the classification, add a note, and export both quotas as CSV or JSON. Recording starts with the first live reading that includes an account ID.
+Open **Settings → Reset History** from the menu bar to review weekly and five-hour allowance changes. The history shows the first successful reading that detected each change and its possible reset time range. You can correct the classification, add a note, and export both quotas as CSV or JSON. Recording starts with the first live reading that includes an account ID.
 
 ## Privacy and limitations
 

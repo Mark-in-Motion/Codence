@@ -2,6 +2,10 @@
 
 ## 2026-12-04
 
+### Place Reset History in Settings
+
+Reset History sits directly below Usage because it records changes to the allowances described there. A dedicated Settings pane gives the history filters, event list, and export controls room while keeping the popover focused on current allowance.
+
 ### Start Reset History with account-identified live readings
 
 The existing usage history lacks account identity and can drop nearby readings with unchanged percentages, including countdown changes. It is unsuitable for historical reset backfill. Reset History starts with a fresh baseline, bounds observation gaps to one hour for five-hour quotas and one day for weekly quotas, and keeps account history separate using a hash of the rate-limit response account ID. The app server exposes no quota capacity or reset reason, so the UI treats replenishment and classification as different evidence and leaves notifications deferred.
