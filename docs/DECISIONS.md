@@ -1,6 +1,20 @@
 # Decisions
 
+## 2026-12-17
+
+### Detect quota-window lifecycle before interpreting timestamp changes
+
+Stored Codex responses showed sliding timestamps at full allowance for both canonical quotas. Treat those readings as Not Started and use the first active reading to anchor the schedule. Compare fresh readings to the persisted observations after a restart or refresh interruption. Record an observation range and leave timing unresolved when the gap is too broad or coverage is interrupted. Use the account, plan, and quota bucket boundaries before comparing readings.
+
+### Retain discarded candidates as diagnostic records
+
+Mark false candidates inside the atomic reset ledger and exclude them from the primary table and statistics. Keep their original evidence and account association available for troubleshooting and export. A reviewed classification is applied separately from automatic evidence and user overrides.
+
 ## 2026-12-04
+
+### Show day and hour detail near quota resets
+
+Reset countdowns under three days include both days and hours when at least one day remains, so the weekly quota card stays useful as its reset approaches. Longer countdowns remain in whole days, and shorter countdowns retain hour/minute detail.
 
 ### Place Reset History in Settings
 

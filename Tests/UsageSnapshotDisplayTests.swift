@@ -28,7 +28,7 @@ final class UsageSnapshotDisplayTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 1_710_000_000)
 
         XCTAssertEqual(ResetCountdown.label(until: now.addingTimeInterval(5 * 86_400 + 3_600), now: now), "5 days left")
-        XCTAssertEqual(ResetCountdown.label(until: now.addingTimeInterval(86_400), now: now), "1 day left")
+        XCTAssertEqual(ResetCountdown.label(until: now.addingTimeInterval(86_400), now: now), "1d 0h left")
         XCTAssertEqual(ResetCountdown.label(until: now.addingTimeInterval(4 * 3_600 + 50 * 60), now: now), "4h 50m left")
         XCTAssertEqual(ResetCountdown.label(until: now.addingTimeInterval(45), now: now), "1m left")
         XCTAssertEqual(ResetCountdown.label(until: now, now: now), "Reset due now")

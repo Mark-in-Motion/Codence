@@ -588,9 +588,16 @@ enum ResetCountdown {
         let seconds = resetDate.timeIntervalSince(now)
         guard seconds > 0 else { return "Reset due now" }
 
-        if seconds >= 86_400 {
+        if seconds >= 3 * 86_400 {
             let days = Int(seconds / 86_400)
             return "\(days) \(days == 1 ? "day" : "days") left"
+        }
+
+        if seconds >= 86_400 {
+            let hours = Int(seconds / 3_600)
+            let days = hours / 24
+            let remainingHours = hours % 24
+            return "\(days)d \(remainingHours)h left"
         }
 
         let minutes = max(Int(ceil(seconds / 60)), 1)

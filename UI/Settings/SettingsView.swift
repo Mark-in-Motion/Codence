@@ -428,46 +428,6 @@ struct SettingsView: View {
         .frame(maxWidth: .infinity, minHeight: 360)
     }
 
-    private func settingsCard<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(title)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(.primary)
-
-            content()
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(nsColor: .controlBackgroundColor))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-        )
-    }
-
-    private func settingsStack<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            content()
-        }
-    }
-
-    private func settingsTextRow(title: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(title)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.secondary)
-                .frame(width: 160, alignment: .leading)
-
-            Text(value)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.primary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
     private func settingsPickerRow<SelectionValue: Hashable, Content: View>(
         _ title: String,
         selection: Binding<SelectionValue>,
@@ -759,5 +719,45 @@ private enum SettingsPane: String, CaseIterable, Hashable, Identifiable {
         case .about:
             return "info.circle"
         }
+    }
+}
+
+func settingsCard<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    VStack(alignment: .leading, spacing: 14) {
+        Text(title)
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(.primary)
+
+        content()
+    }
+    .padding(18)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(Color(nsColor: .controlBackgroundColor))
+    )
+    .overlay(
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .stroke(Color.primary.opacity(0.06), lineWidth: 1)
+    )
+}
+
+func settingsStack<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    VStack(alignment: .leading, spacing: 14) {
+        content()
+    }
+}
+
+func settingsTextRow(title: String, value: String) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 16) {
+        Text(title)
+            .font(.system(size: 15, weight: .medium))
+            .foregroundStyle(.secondary)
+            .frame(width: 160, alignment: .leading)
+
+        Text(value)
+            .font(.system(size: 15, weight: .medium))
+            .foregroundStyle(.primary)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

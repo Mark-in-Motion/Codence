@@ -5,6 +5,7 @@ enum ResetQuota: Int, Codable, CaseIterable {
     case fiveHour = 300
 
     var title: String { self == .weekly ? "Weekly" : "Five-hour" }
+    var duration: TimeInterval { Double(rawValue) * 60 }
     var maximumGap: TimeInterval { self == .weekly ? 86_400 : 3_600 }
 }
 
@@ -21,9 +22,23 @@ enum ResetEvidence: String, Codable {
     }
 }
 
+enum QuotaWindowState: Equatable {
+    case notStarted
+    case active
+    case exhausted
+}
+
 struct ResetReading: Codable, Equatable {
     let remaining: Double
     let expectedAt: Date
+
+    func windowState(for quota: ResetQuota, observedAt: Date) -> QuotaWindowState {
+        if remaining == 0 { return .exhausted }
+        if remaining == 100 && abs(expectedAt.timeIntervalSince(observedAt) - quota.duration) <= 60 {
+            return .notStarted
+        }
+        return .active
+    }
 }
 
 struct ResetObservation: Codable, Equatable {
@@ -56,12 +71,22 @@ struct ResetEvent: Codable, Identifiable {
     var classificationOverride: ResetClassification?
     var note: String?
     var relatedObservationID: UUID?
+    var expectedResetAt: Date?
+    var discardReason: String?
+    var reviewedClassification: ResetClassification?
 
-    var classification: ResetClassification { classificationOverride ?? automaticClassification }
+    var isMeaningful: Bool {
+        discardReason == nil && evidence == .replenished && classification != .unknown
+    }
+
+    var priorExpectedResetAt: Date { expectedResetAt ?? previous.expectedAt }
+
+    var classification: ResetClassification { classificationOverride ?? reviewedClassification ?? automaticClassification }
     var midpoint: Date { possibleFrom.addingTimeInterval(possibleThrough.timeIntervalSince(possibleFrom) / 2) }
 }
 
 struct ResetSummary {
+    let early: Int
     let earlyWeekly: [ResetEvent]
     let scheduled: Int
     let manual: Int
@@ -71,15 +96,18 @@ struct ResetSummary {
     let totalRestored: Double
 
     init(events: [ResetEvent]) {
-        let confirmed = events.filter { $0.evidence == .replenished }
-        earlyWeekly = confirmed.filter { $0.quota == .weekly && $0.classification == .early }
+        let events = events.filter { $0.discardReason == nil }
+        let confirmed = events.filter(\.isMeaningful)
+        let earlyEvents = confirmed.filter { $0.classification == .early }
+        earlyWeekly = earlyEvents.filter { $0.quota == .weekly }
             .sorted { $0.detectedAt < $1.detectedAt }
-        let earlyIDs = Set(earlyWeekly.map(Self.groupID))
+        let earlyIDs = Set(earlyEvents.map(Self.groupID))
+        early = earlyIDs.count
         let remainingGroups = Dictionary(grouping: events.filter { !earlyIDs.contains(Self.groupID($0)) },
                                          by: Self.groupID)
         var counts: [ResetClassification: Int] = [:]
         for group in remainingGroups.values {
-            if group.contains(where: { $0.classification == .manual }) {
+            if group.contains(where: { $0.evidence == .replenished && $0.classification == .manual }) {
                 counts[.manual, default: 0] += 1
             } else if group.contains(where: { $0.evidence == .replenished && $0.classification == .scheduled }) {
                 counts[.scheduled, default: 0] += 1
@@ -90,24 +118,29 @@ struct ResetSummary {
         scheduled = counts[.scheduled, default: 0]
         manual = counts[.manual, default: 0]
         uncertain = counts[.unknown, default: 0]
-        // An excluded weekly event breaks the interval because it may have restarted the quota.
-        let weekly = events.filter { $0.quota == .weekly }.sorted { $0.detectedAt < $1.detectedAt }
-        var previousEarly: ResetEvent?
+        // An unresolved or manual event can interrupt an automatic interval.
+        let byQuota = Dictionary(grouping: events, by: \.quota)
         var intervals: [TimeInterval] = []
-        for event in weekly {
-            guard event.evidence == .replenished,
-                  event.classification == .early || event.classification == .scheduled else {
-                previousEarly = nil
-                continue
+        for quotaEvents in byQuota.values {
+            var previousEarly: ResetEvent?
+            for event in quotaEvents.sorted(by: { $0.detectedAt < $1.detectedAt }) {
+                guard event.isMeaningful, event.classification != .manual else {
+                    previousEarly = nil
+                    continue
+                }
+                guard event.classification == .early else { continue }
+                if let previousEarly, previousEarly.coverageID == event.coverageID,
+                   previousEarly.possibleThrough <= event.possibleFrom {
+                    intervals.append(event.midpoint.timeIntervalSince(previousEarly.midpoint))
+                }
+                previousEarly = event
             }
-            guard event.classification == .early else { continue }
-            if let previousEarly, previousEarly.coverageID == event.coverageID {
-                intervals.append(event.midpoint.timeIntervalSince(previousEarly.midpoint))
-            }
-            previousEarly = event
         }
         averageEarlyInterval = Self.average(intervals)
-        averageTimeGained = Self.average(earlyWeekly.filter { $0.minimumSecondsEarly > 0 }
+        let timedEarly = earlyEvents.filter { $0.minimumSecondsEarly > 0 }
+            .sorted { $0.quota == .weekly && $1.quota != .weekly }
+        var seen: Set<UUID> = []
+        averageTimeGained = Self.average(timedEarly.filter { seen.insert(Self.groupID($0)).inserted }
             .map { ($0.minimumSecondsEarly + $0.maximumSecondsEarly) / 2 })
         totalRestored = earlyWeekly.reduce(0) { $0 + $1.netPointsRestored }
     }
@@ -139,13 +172,13 @@ enum ResetHistoryExport {
             "previous_expected_at", "next_expected_at", "detected_at", "previous_observation_at",
             "possible_reset_from", "possible_reset_through", "previous_reset_detected_at",
             "seconds_since_previous_detection", "minimum_seconds_early", "maximum_seconds_early",
-            "evidence", "classification", "automatic_classification", "classification_override", "related_observation_id", "coverage_id", "note"
+            "evidence", "classification", "automatic_classification", "classification_override", "related_observation_id", "coverage_id", "note", "reviewed_classification", "discard_reason"
         ]
         let rows = events.map { event -> [String] in
             [
                 event.id.uuidString, String(event.quota.rawValue), String(event.previous.remaining),
                 String(event.current.remaining), String(event.netPointsRestored),
-                formatter.string(from: event.previous.expectedAt), formatter.string(from: event.current.expectedAt),
+                formatter.string(from: event.priorExpectedResetAt), formatter.string(from: event.current.expectedAt),
                 formatter.string(from: event.detectedAt), formatter.string(from: event.previousObservationAt),
                 formatter.string(from: event.possibleFrom), formatter.string(from: event.possibleThrough),
                 event.previousResetDetectedAt.map { formatter.string(from: $0) } ?? "",
@@ -153,7 +186,8 @@ enum ResetHistoryExport {
                 String(event.minimumSecondsEarly), String(event.maximumSecondsEarly), event.evidence.rawValue,
                 event.classification.rawValue, event.automaticClassification.rawValue,
                 event.classificationOverride?.rawValue ?? "", event.relatedObservationID?.uuidString ?? "",
-                event.coverageID.uuidString, spreadsheetText(event.note ?? "")
+                event.coverageID.uuidString, spreadsheetText(event.note ?? ""),
+                event.reviewedClassification?.rawValue ?? "", event.discardReason ?? ""
             ]
         }
         let csv = ([header] + rows).map { row in

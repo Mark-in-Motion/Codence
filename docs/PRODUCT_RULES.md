@@ -8,6 +8,7 @@
 - Derive quota labels from server-reported durations; never assume every account has five-hour and seven-day windows.
 - Present quota percentages as remaining allowance, matching the Codex usage site. Preserve the server's used percentages in snapshots and pacing calculations.
 - Show relative time until each quota reset in the popover, with matching footer layout for the two main limits. Keep the exact reset date and time available on hover.
+- For reset countdowns under three days, include both days and hours when at least one day remains (for example, `1d 17h left`); keep longer countdowns in whole days.
 - Label Codence pace and projection as local estimates, distinct from official quota figures.
 - Describe pace risk in plain language; do not show projected usage above 100% as if it were an attainable quota value.
 - Treat explicit backend blocked/spend-control state as authoritative.
@@ -23,3 +24,5 @@
 - Place Reset History directly below Usage in the Settings sidebar and default to weekly events. Show estimated timing separately from detection time and distinguish observed replenishment from countdown-only evidence.
 - Keep reset classifications and notes local to the identified account. Manual classification requires user input. Early timing carries no claim about the cause.
 - Exclude uncertain and manually classified weekly events, and intervals crossing gaps in coverage, from automatic interval averages. CSV and JSON export the identified account's events across both quotas.
+- Show Not Started as a full allowance with no expected reset date. Keep timestamp-only candidates, discarded candidates, and unresolved events in collapsed Filtered readings. Include historical diagnostics in export for troubleshooting.
+- Use observation-range estimates for the Reset column and expanded Previous reset detail. In the expanded row, identify elapsed time between verified resets across filtered readings or coverage gaps. Keep those spans out of the automatic interval average.

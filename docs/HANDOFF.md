@@ -16,6 +16,7 @@ Follow the Terminal output rules in `AGENTS.md` when sharing local paths or laun
 - login completion lookup and waiter registration now happen under one lock, closing a callback timing race
 - canonical and additional quota buckets are mapped dynamically
 - quota cards, progress bars, menu-bar labels, and history show remaining percentages like the Codex usage site; stored snapshots and pacing keep used percentages
+- reset countdowns under three days now show day and hour detail when at least a day remains, matching the Codex usage site's weekly limit precision
 - the popover now aligns both quota cards and shows relative time until reset; hover reveals the exact reset date and time
 - pace wording uses plain-language risk and an even-pace comparison instead of a projected usage percentage above 100%
 - token activity is optional and cached independently from required rate-limit data
@@ -37,7 +38,10 @@ Follow the Terminal output rules in `AGENTS.md` when sharing local paths or laun
 
 ## Reset History
 
-- Reset History opens in Settings directly below Usage, uses the same body and section-heading sizes as Usage, defaults to weekly events, and supports classification overrides, notes, and CSV/JSON exports.
+- The quota lifecycle detector and redesigned Settings pane are in the checkout. Reset History is weekly-first and uses the shared Settings cards for allowance, summary, and history. The table stretches with the window. Expanded rows use a width-bounded inset and hide exact timestamps and evidence under Technical details. Filtered readings is collapsed by default.
+- The approved migration retained all original records and marked false candidates for Filtered readings. The verified backup is stored locally outside the app data directory.
+- Use the rebuilt Release app for this ledger format. An older binary can rewrite the JSON while omitting the new diagnostic fields.
+
 - The existing polling path records resets for identified accounts. Legacy usage samples were not backfilled because they lack account identity. The local CLI schema and a live rate-limit check confirmed support for both quota durations, expected timestamps, and an account ID for the tested account.
 - Readings without an account ID or usable reset schedule cannot establish a baseline. The backend does not provide timestamps for actual reset events, the reason for a reset, absolute capacity, or source freshness.
 
@@ -47,7 +51,7 @@ Follow the Terminal output rules in `AGENTS.md` when sharing local paths or laun
 
 ## Open manual gates
 
-- recheck switching from Usage to Reset History with an empty weekly filter after moving the pane onto the shared Settings scroll layout; verify populated history and its edit and export dialogs in both appearances; confirm detection against a real allowance reset
+- verify Reset History in both macOS appearances, including empty and populated views, sorting, row expansion, edit and export dialogs, and a real allowance reset
 
 - validate the local browser success page in a signed-out account
 - compare remaining percentages and reset times in the rebuilt app with the current Codex usage site

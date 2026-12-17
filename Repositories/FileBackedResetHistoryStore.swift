@@ -5,8 +5,10 @@ import Foundation
 final class FileBackedResetHistoryStore {
     private struct Archive: Codable {
         var lastPollAt: Date?
+        var interrupted: Bool?
         var baseline: ResetObservation?
         var coverageIDs: [ResetQuota: UUID] = [:]
+        var observationsByQuota: [ResetQuota: ResetObservation]?
         var latestExpected: [ResetQuota: Date] = [:]
         var eventsByAccount: [String: [ResetEvent]] = [:]
     }
@@ -33,9 +35,7 @@ final class FileBackedResetHistoryStore {
         }
         archive.lastPollAt = snapshot.fetchedAt
         guard let current else {
-            archive.baseline = nil
-            archive.coverageIDs = [:]
-            archive.latestExpected = [:]
+            archive.interrupted = true
             try save(archive)
             return []
         }
@@ -48,27 +48,50 @@ final class FileBackedResetHistoryStore {
         if !comparable {
             archive.coverageIDs = [:]
             archive.latestExpected = [:]
+            archive.observationsByQuota = nil
         }
 
+        var observations = archive.observationsByQuota ?? [:]
         var usable: [ResetQuota: ResetReading] = [:]
         var detected: [ResetEvent] = []
         for quota in ResetQuota.allCases {
-            guard let reading = current.quotas[quota], Self.isUsable(reading, quota: quota, at: current.receivedAt),
-                  archive.latestExpected[quota].map({ reading.expectedAt.timeIntervalSince($0) >= -60 }) ?? true else {
+            guard let reading = current.quotas[quota], Self.isUsable(reading, quota: quota, at: current.receivedAt) else {
+                observations.removeValue(forKey: quota)
                 archive.coverageIDs.removeValue(forKey: quota)
+                archive.latestExpected.removeValue(forKey: quota)
                 continue
             }
+            let state = reading.windowState(for: quota, observedAt: current.receivedAt)
+            guard comparable, let previous = observations[quota] ?? previous, let before = previous.quotas[quota],
+                  let coverageID = archive.coverageIDs[quota],
+                  before.windowState(for: quota, observedAt: previous.receivedAt) != .notStarted else {
+                observations[quota] = current
+                usable[quota] = reading
+                archive.coverageIDs[quota] = archive.coverageIDs[quota] ?? UUID()
+                archive.latestExpected[quota] = state == .notStarted ? nil : reading.expectedAt
+                continue
+            }
+
+            let expected = archive.latestExpected[quota] ?? before.expectedAt
+            // A replayed older schedule must not replace the reading used to detect a gain.
+            guard state == .notStarted || reading.expectedAt.timeIntervalSince(expected) >= -60 else {
+                usable[quota] = before
+                continue
+            }
+            observations[quota] = current
             usable[quota] = reading
-            archive.latestExpected[quota] = max(reading.expectedAt, archive.latestExpected[quota] ?? reading.expectedAt)
-            if comparable, let previous, let before = previous.quotas[quota],
-               let coverageID = archive.coverageIDs[quota],
-               current.receivedAt.timeIntervalSince(previous.startedAt) <= quota.maximumGap {
-                if let event = Self.detect(quota, before: before, after: reading, previous: previous,
-                                           current: current, coverageID: coverageID, history: events) {
-                    detected.append(event)
+            let gap = archive.interrupted == true ||
+                current.receivedAt.timeIntervalSince(previous.startedAt) > quota.maximumGap
+            if gap { archive.coverageIDs[quota] = UUID() }
+            if let event = Self.detect(quota, before: before, after: reading, expected: expected, state: state,
+                                       previous: previous, current: current,
+                                       coverageID: archive.coverageIDs[quota] ?? coverageID, gap: gap, history: events) {
+                detected.append(event)
+                if event.evidence == .replenished {
+                    archive.latestExpected[quota] = state == .notStarted ? nil : reading.expectedAt
                 }
-            } else {
-                archive.coverageIDs[quota] = UUID()
+            } else if state != .notStarted {
+                archive.latestExpected[quota] = expected
             }
         }
         if detected.count == 2, Self.mayBeSimultaneous(detected[0], detected[1]) {
@@ -76,12 +99,19 @@ final class FileBackedResetHistoryStore {
             for index in detected.indices { detected[index].relatedObservationID = sharedID }
         }
         events.append(contentsOf: detected)
+        archive.interrupted = nil
+        archive.observationsByQuota = observations
         archive.baseline = ResetObservation(accountKey: current.accountKey, bucket: current.bucket,
                                             plan: current.plan, startedAt: current.startedAt,
                                             receivedAt: current.receivedAt, quotas: usable)
         archive.eventsByAccount[current.accountKey] = events
         try save(archive)
         return events
+    }
+
+    func expectedResets(accountKey: String) throws -> [ResetQuota: Date] {
+        let archive = try load()
+        return archive.baseline?.accountKey == accountKey ? archive.latestExpected : [:]
     }
 
     func update(accountKey: String, eventID: UUID, classification: ResetClassification?, note: String) throws -> [ResetEvent] {
@@ -98,12 +128,10 @@ final class FileBackedResetHistoryStore {
         return events
     }
 
-    func breakContinuity() throws {
+    func markCoverageInterrupted() throws {
         var archive = try load()
-        guard archive.baseline != nil else { return }
-        archive.baseline = nil
-        archive.coverageIDs = [:]
-        archive.latestExpected = [:]
+        guard archive.baseline != nil, archive.interrupted != true else { return }
+        archive.interrupted = true
         try save(archive)
     }
 
@@ -114,6 +142,10 @@ final class FileBackedResetHistoryStore {
     }
 
     private static func mayBeSimultaneous(_ first: ResetEvent, _ second: ResetEvent) -> Bool {
+        guard first.current.windowState(for: first.quota, observedAt: first.detectedAt) != .notStarted,
+              second.current.windowState(for: second.quota, observedAt: second.detectedAt) != .notStarted else {
+            return false
+        }
         let firstStart = first.current.expectedAt.addingTimeInterval(-Double(first.quota.rawValue) * 60)
         let secondStart = second.current.expectedAt.addingTimeInterval(-Double(second.quota.rawValue) * 60)
         return abs(firstStart.timeIntervalSince(secondStart)) <= 60 &&
@@ -122,27 +154,31 @@ final class FileBackedResetHistoryStore {
     }
 
     private static func detect(
-        _ quota: ResetQuota, before: ResetReading, after: ResetReading,
-        previous: ResetObservation, current: ResetObservation, coverageID: UUID, history: [ResetEvent]
+        _ quota: ResetQuota, before: ResetReading, after: ResetReading, expected: Date, state: QuotaWindowState,
+        previous: ResetObservation, current: ResetObservation, coverageID: UUID, gap: Bool, history: [ResetEvent]
     ) -> ResetEvent? {
         let tolerance: TimeInterval = 60
-        let duration = Double(quota.rawValue) * 60
-        guard after.expectedAt.timeIntervalSince(before.expectedAt) > tolerance else { return nil }
-
-        let last = history.last { $0.quota == quota }
-        guard last.map({ after.expectedAt.timeIntervalSince($0.current.expectedAt) > tolerance }) ?? true else {
+        let gain = after.remaining - before.remaining
+        let impliedStart = after.expectedAt.addingTimeInterval(-quota.duration)
+        let advanced = after.expectedAt.timeIntervalSince(expected) > tolerance
+        let replenished = gain > 0 && (advanced || state == .notStarted)
+        // An idle successor has no fixed schedule. Active countdown changes only
+        // warrant investigation if the implied new start overlaps the poll range.
+        guard replenished || (state != .notStarted && advanced &&
+                              impliedStart >= previous.startedAt && impliedStart <= current.receivedAt) else {
             return nil
         }
-        let gain = after.remaining - before.remaining
-        let evidence: ResetEvidence = gain >= 2 ? .replenished : .countdownOnly
-        let minimumEarly = before.expectedAt.timeIntervalSince(current.receivedAt)
-        let maximumEarly = before.expectedAt.timeIntervalSince(previous.startedAt)
-        let impliedStart = after.expectedAt.addingTimeInterval(-duration)
+        let evidence: ResetEvidence = replenished ? .replenished : .countdownOnly
+        let latest = history.last { $0.quota == quota }
+        if !replenished, latest?.current.expectedAt == after.expectedAt { return nil }
+        let last = history.last { $0.quota == quota && $0.evidence == .replenished }
+        let minimumEarly = expected.timeIntervalSince(current.receivedAt)
+        let maximumEarly = expected.timeIntervalSince(previous.startedAt)
         let classification: ResetClassification
-        if evidence == .replenished && minimumEarly > tolerance {
+        if replenished && !gap && minimumEarly > tolerance {
             classification = .early
-        } else if evidence == .replenished && minimumEarly <= 0 && maximumEarly >= 0 &&
-                    abs(impliedStart.timeIntervalSince(before.expectedAt)) <= tolerance {
+        } else if replenished && !gap && minimumEarly <= 0 && maximumEarly >= 0 &&
+                    abs((state == .notStarted ? current.receivedAt : impliedStart).timeIntervalSince(expected)) <= tolerance {
             classification = .scheduled
         } else {
             classification = .unknown
@@ -154,7 +190,8 @@ final class FileBackedResetHistoryStore {
             previousResetDetectedAt: last?.detectedAt,
             secondsSincePreviousDetection: last.map { current.receivedAt.timeIntervalSince($0.detectedAt) },
             minimumSecondsEarly: minimumEarly, maximumSecondsEarly: maximumEarly,
-            coverageID: coverageID, evidence: evidence, automaticClassification: classification
+            coverageID: coverageID, evidence: evidence, automaticClassification: classification,
+            expectedResetAt: expected
         )
     }
 

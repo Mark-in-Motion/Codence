@@ -117,18 +117,23 @@ final class AppBootstrap {
         if result.authState == .invalid || result.authState == .expired {
             appState.resetAccountKey = nil
             appState.resetEvents = []
+            appState.expectedResets = [:]
             do {
-                try store.breakContinuity()
+                try store.markCoverageInterrupted()
             } catch {
                 appState.resetHistoryError = "Reset history could not be saved. " + error.localizedDescription
             }
         }
         guard result.syncStatus == .live, let snapshot = result.snapshot else { return }
         let key = snapshot.resetObservation?.accountKey
-        if key != appState.resetAccountKey { appState.resetEvents = [] }
+        if key != appState.resetAccountKey {
+            appState.resetEvents = []
+            appState.expectedResets = [:]
+        }
         appState.resetAccountKey = key
         do {
             appState.resetEvents = try store.record(snapshot)
+            appState.expectedResets = try key.map { try store.expectedResets(accountKey: $0) } ?? [:]
             appState.resetHistoryError = nil
         } catch {
             appState.resetHistoryError = "Reset history could not be saved. " + error.localizedDescription
